@@ -15,3 +15,7 @@ example will be provided in test folders.
 
 # How to use:
 will be update later.
+
+# How to help this project:
+- Any suggestion or pr is appreaciated, but you must declare clearly why and given a visual, working code (if pr).
+- Can use this project freely, whatever purpose that suit you.
