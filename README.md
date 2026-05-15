@@ -17,7 +17,8 @@ example will be provided in test folders.
 ~~~
 
 # How to use:
-will be update later.
+There is an example.c, compile it (use correctly the compile flag of your tagret platform).
+That example will cover all basic usage of cpu_gl, for all usage, please refer to the api section inside cpu_gl.
 
 # How to help this project:
 - Any suggestion or pr is appreaciated, but you must declare clearly why and given a visual, working code (if pr).
