@@ -9,16 +9,16 @@
 https://github.com/user-attachments/assets/9f6914b8-e8c6-4d26-9d19-153980c6f6f1
 
 # How to compile:
+- X11 (linux):
 ~~~txt
-X11 (linux):
 include the header in your program
 compile with these flags: -lX11 -lXext -lm
-example will be provided in test folders. 
+example: gcc -o main example_code.c -lX11 -lXext -lm
 ~~~
 
 # How to use:
-There is an example.c, compile it (use correctly the compile flag of your tagret platform).
-That example will cover all basic usage of cpu_gl, for all usage, please refer to the api section inside cpu_gl.
+- There is an example_code.c, compile it (use correctly the compile flag of your tagret platform).
+- That example will cover all basic usage of cpu_gl, for all usage, please refer to the api section inside cpu_gl.
 
 # How to help this project:
 - Any suggestion or pr is appreaciated, but you must declare clearly why and given a visual, working code (if pr).
