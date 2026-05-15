@@ -1,37 +1,11 @@
 #ifndef cpu_gl_H
 #define cpu_gl_H
 
-// phase out later
-#include <stdio.h>
-#include <stdlib.h> // rand()
-#include <string.h> // memset
-#include <math.h>
-#include <unistd.h>  // Include for usleep
-
-#include <time.h>
-
-
-#define USE_RGBA
-
-
-
-
 //###############################################
 // NOTE
 //###############################################
 // naming convention:
 // "signal": input 0,1 : off,on
-/*
-minimize_window — XIconifyWindow, does taskbar icon correctly
-fullscreen_window — via _NET_WM_STATE_FULLSCREEN atom, proper fullscreen
-borderless_window — via _MOTIF_WM_HINTS, set decorations to 0
-set_window_pos — move window on screen
-focus_window — XRaiseWindow + XSetInputFocus
-show_window / hide_window — map/unmap, separate from minimize
-*/
-
-
-
 
 //###############################################
 // DATA TYPE
@@ -58,8 +32,8 @@ unsigned char a;
 #ifndef STRUCT_IMG_DATA
 #define STRUCT_IMG_DATA
 typedef struct{
-int w; int h;		// in pixel
-void* data;			// store color_data map
+int w; int h; // in pixel
+color_data* data; // store pixel map
 } img_data;
 #endif
 
@@ -159,16 +133,22 @@ void clean_up_window(window_data* window);
 //======================
 // WINDOW MANAGEMENT FUNC
 //======================
-void present_window(window_data* window);
-//void present_window(window_data* window, fb_data* src);									// push window frame buffer to screen
-void resize_fb(window_data* window, int w, int h); 										// resize internal fb to wanted w,h
-void refit_fb(window_data* window); 														// refit to current window w,h
-int resize_window(window_data* window, int w, int h);										// resize to wanted w,h
-void cap_window_size(window_data* window, int min_w, int min_h, int max_w, int max_h);		// cap the window to min/max resize
-int maximize_window(window_data* window);													// maximize the window
+void present_window(window_data* window); // push window frame buffer to screen
+void resize_fb(window_data* window, int w, int h); // resize internal fb to wanted w,h
+void refit_fb(window_data* window); // refit to current window w,h
+int resize_window(window_data* window, int w, int h); // resize to wanted w,h
+void cap_window_size(window_data* window, int min_w, int min_h, int max_w, int max_h); // cap the window to min/max resize
+int maximize_window(window_data* window); // maximize the window
 
-//int init_fb(fb_data* src, int w, int h, int pixel_bits);	// set img ready to use, malloc a mem space for it
-int init_fb(fb_data* src, int w, int h, int pixel_bits, int pixel_format);
+//======================
+// FB MANAGEMENT FUNC
+//======================
+//int init_fb(fb_data* src, int w, int h, int pixel_bits);	
+int init_fb(fb_data* src, int w, int h, int pixel_bits, int pixel_format); // set img ready to use, malloc a mem space for it
+int init_img(img_data* src, int w, int h);
+void clear_fb(fb_data* dst);
+void copy_to_fb(img_data* src, fb_data* dst, int x, int y);
+
 //======================
 // EVENT FUNC
 //======================
@@ -176,15 +156,6 @@ int get_next_event(window_data* window);
 // return: 0 -> no event, 1 -> have event and get it,
 //the window internal mem for io serve as a input buffer,
 //not a storing place, so dev should have their own signal storing buffers.
-
-
-
-
-
-
-
-
-
 
 //###############################################
 // END API DECLARE
@@ -196,8 +167,13 @@ int get_next_event(window_data* window);
 //###############################################
 // FUNC IMPLE
 //###############################################
-#include<stdio.h>
-#include<stdlib.h>
+// phase out later
+#include <stdio.h>
+#include <stdlib.h> // rand()
+#include <string.h> // memset
+#include <math.h>
+#include <unistd.h>  // Include for usleep test
+//#include <time.h>
 
 #include<X11/Xlib.h>
 #include<X11/Xutil.h>
@@ -368,35 +344,6 @@ window->data = NULL;
 // init the gl window
 // not set name yet
 //===============================================
-/*
-void present_window(window_data* window, fb_data* src){
-cpu_gl_internal_data* internal = (cpu_gl_internal_data*)window->data;
-Window X11_window = internal->X11_window;
-XImage* X11_window_buffer = internal->X11_window_buffer;
-GC GC_default = internal->GC_default;
-int w = window->w;
-int h = window->h;
-
-#ifdef USE_RGBA
-unsigned int* buffer = (unsigned int*) window->fb.data;
-unsigned int* buffer1 = (unsigned int*) src->data;
-int total_pixel = src->w * src->h;
-for(int idx = 0; idx < total_pixel; ++idx){
-unsigned int pixel = buffer1[idx];
-unsigned int r = pixel >> 24;
-unsigned int g = pixel >> 16;
-unsigned int b = pixel >> 8;
-unsigned int a = pixel;
-buffer[idx] = a << 24 | r << 16 | g << 8 | b;
-}
-#endif
-
-XShmPutImage(cpu_gl_display, X11_window, GC_default, X11_window_buffer, 0, 0, 0, 0, w, h, False);
-XFlush(cpu_gl_display);
-return;
-}
-*/
-
 void present_window(window_data* window){
 cpu_gl_internal_data* internal = (cpu_gl_internal_data*)window->data;
 Window X11_window = internal->X11_window;
@@ -450,7 +397,6 @@ void refit_fb(window_data* window){
 resize_fb(window, window->w, window->h);
 return;
 }
-
 
 
 //===============================================
@@ -538,68 +484,6 @@ src->data = malloc(w * h * sizeof(color_data));
 return (src->data == NULL);
 }
 
-/*
-void copy_to_fb(img_data* src, fb_data* dst, int x, int y){
-int src_w = src->w; int src_h = src->h;
-int dst_w = dst->w; int dst_h = dst->h;
-if(src_w <= 0 || src_h <= 0 || dst_w <= 0 || dst_h <= 0){ return; }
-unsigned int* dst_pixel = (unsigned int*)dst->data; // destination buffer
-color_data* src_pixel = (color_data*)src->data; // source buffer
-
-if(dst->pixel_format == 1){
-
-int src_ix = 0;
-int src_iy = 0;
-for(;;){
-int dst_ix = x + src_ix;
-int dst_iy = y + src_iy;
-
-if(dst_ix < 0 || dst_ix >= dst_w){ goto next_column; }
-if(dst_iy < 0 || dst_iy >= dst_h){ goto next_line; }
-int src_i = src_ix + src_iy * src_w;
-int dst_i = dst_ix + dst_iy * dst_w;
-color_data color = src_pixel[src_i];
-dst_pixel[dst_i] =
-(unsigned int)color.a << 24 |
-(unsigned int)color.r << 16 |
-(unsigned int)color.g << 8 |
-(unsigned int)color.b;
-//dst_pixel[dst_i] = src_pixel[src_i];
-
-next_column:
-src_ix += 1;
-if(src_ix >= src_w){
-next_line:
-src_ix = 0;
-src_iy += 1;
-if(src_iy >= src_h){ break; }
-}
-}
-return;
-
-
-
-
-
-
-
-//int total_pixel = dst->w * dst->h;
-
-//for(int idx = 0; idx < total_pixel; ++idx){
-//color_data color = src_pixel[idx];
-//dst_pixel[idx] =
-//(unsigned int)color.a << 24 |
-//(unsigned int)color.r << 16 |
-//(unsigned int)color.g << 8 |
-//(unsigned int)color.b;
-//}
-
-}
-
-return;
-}
-*/
-
 
 void clear_fb(fb_data* dst){
 unsigned int* dst_pixel = (unsigned int*)dst->data;
@@ -607,8 +491,7 @@ memset(dst_pixel, 0, dst->w * dst->h * sizeof(unsigned int));
 return;
 }
 
-
-
+/*
 void process_line_copy(color_data* src, unsigned int* dst, int pixels){
 int total_loops = pixels / 4;
 int remaining_pixels = pixels % 4;
@@ -638,42 +521,8 @@ src += 1;
 
 return;
 }
-
-/*
-void process_line_copy(color_data* src, unsigned int* dst, int pixels){
-int total_pixels = pixels;
-
-for(;;){
-if(total_pixels < 4){ break; }
-
-color_data color0 = *src;
-color_data color1 = *(src + 1);
-color_data color2 = *(src + 2);
-color_data color3 = *(src + 3);
-*(dst)     = (unsigned int)color0.a << 24 | (unsigned int)color0.r << 16 | (unsigned int)color0.g << 8 | (unsigned int)color0.b;
-*(dst + 1) = (unsigned int)color1.a << 24 | (unsigned int)color1.r << 16 | (unsigned int)color1.g << 8 | (unsigned int)color1.b;
-*(dst + 2) = (unsigned int)color2.a << 24 | (unsigned int)color2.r << 16 | (unsigned int)color2.g << 8 | (unsigned int)color2.b;
-*(dst + 3) = (unsigned int)color3.a << 24 | (unsigned int)color3.r << 16 | (unsigned int)color3.g << 8 | (unsigned int)color3.b;
-
-
-dst += 4;
-src += 4;
-total_pixels -= 4;
-}
-
-
-for(;total_pixels > 0;){
-color_data color0 = *src;
-*(dst) = (unsigned int)color0.a << 24 | (unsigned int)color0.r << 16 | (unsigned int)color0.g << 8 | (unsigned int)color0.b;
-
-total_pixels -= 1;
-dst += 1;
-src += 1;
-}
-
-return;
-}
 */
+
 void copy_to_fb(img_data* src, fb_data* dst, int x, int y){
 int src_w = src->w; int src_h = src->h;
 int dst_w = dst->w; int dst_h = dst->h;
@@ -707,15 +556,10 @@ int remaining_pixels = pixels_per_line % 4;
 src_pixel_line = src_pixel_line + (src_x_begin + src_y_begin * src_w); // first src line
 dst_pixel_line = dst_pixel_line + (dst_x_begin + dst_y_begin * dst_w); // first dst line
 
-//######################
 // main process loop
-//######################
-
 for (;;){
 
-//######################
 // process pixel line
-//######################
 color_data* src_pixel = src_pixel_line;
 unsigned int* dst_pixel = dst_pixel_line;
 //process_line_copy(src_pixel, dst_pixel, pixels_per_line);
@@ -741,10 +585,7 @@ dst_pixel += 1;
 src_pixel += 1;
 }
 
-//######################
-// move to next line
-// and check end condition
-//######################
+// move to next line and check end condition
 dst_pixel_line += dst_w;
 src_pixel_line += src_w;
 
@@ -856,138 +697,6 @@ return;
 if(e->button == Button4){ window->mouse_scroll_v = 1; window->mouse_scroll = 1; return; }
 if(e->button == Button5){ window->mouse_scroll_v = 0; window->mouse_scroll = 1; return; }
 }
-
-
-
-//printf("1 %d %d \n", e->x, e->y);
-
-//typedef struct {
-//	int type;		/* of event */
-//	unsigned long serial;	/* # of last request processed by server */
-//	Bool send_event;	/* true if this came from a SendEvent request */
-//	Display *display;	/* Display the event was read from */
-//	Window window;	/* "event" window reported relative to */
-//	Window root;	/* root window that the event occurred on */
-//	Window subwindow;	/* child window */
-//	Time time;		/* milliseconds */
-//	int x, y;		/* pointer x, y coordinates in event window */
-//	int x_root, y_root;	/* coordinates relative to root */
-//	unsigned int state;	/* key or button mask */
-//	char is_hint;		/* detail */
-//	Bool same_screen;	/* same screen flag */
-//} XMotionEvent;
-//typedef XMotionEvent XPointerMovedEvent;
-
-//typedef struct {
-//	int type;		/* of event */
-//	unsigned long serial;	/* # of last request processed by server */
-//	Bool send_event;	/* true if this came from a SendEvent request */
-//	Display *display;	/* Display the event was read from */
-//	Window window;	/* "event" window it is reported relative to */
-//	Window root;	/* root window that the event occurred on */
-//	Window subwindow;	/* child window */
-//	Time time;		/* milliseconds */
-//	int x, y;		/* pointer x, y coordinates in event window */
-//	int x_root, y_root;	/* coordinates relative to root */
-//	unsigned int state;	/* key or button mask */
-//	unsigned int button;	/* detail */
-//	Bool same_screen;	/* same screen flag */
-//} XButtonEvent;
-//typedef XButtonEvent XButtonPressedEvent;
-//typedef XButtonEvent XButtonReleasedEvent;
-
-/*
-#include <X11/Xlib.h>
-#include <GL/gl.h>
-#include <GL/glx.h>
-#include <cassert>
-#include <cstdio>
-
-int main(){
-    Display* display = XOpenDisplay(nullptr);
-    assert(display);
-
-    Window root = DefaultRootWindow(display);
-    assert(root);
-
-    GLint att[] = { GLX_RGBA, GLX_DEPTH_SIZE, 24, GLX_DOUBLEBUFFER, None };
-    XVisualInfo* vi = glXChooseVisual(display, 0, att);
-    assert(vi);
-
-    XSetWindowAttributes swa;
-    swa.colormap = XCreateColormap(display, root, vi->visual, AllocNone);
-    swa.event_mask = ExposureMask | KeyPressMask;
-
-    // create window with initial size 800 x 600
-    Window window = XCreateWindow(display, root, 0, 0, 800, 600, 0, vi->depth, InputOutput, vi->visual, CWColormap | CWEventMask, &swa);
-    XSelectInput(display, window, StructureNotifyMask | ResizeRedirectMask);
-    XMapWindow(display, window);
-    XFlush(display);
-
-    // resize window to new size 400 x 300
-    int result = XResizeWindow(display, window, 400, 300);
-    printf("XResizeWindow  return value: %d\n", result);
-    if (result == BadValue) printf("   bad value!!!\n");
-    if (result == BadWindow) printf("   bad window!!!\n");
-
-    XEvent event;
-    XAnyEvent& ev = (XAnyEvent&)event;
-    while (true)
-    {
-        XNextEvent(display, &event);
-
-        if (ev.type == ResizeRequest)
-        {
-            XResizeRequestEvent& ev = (XResizeRequestEvent&)event;
-            printf("request to resize to %d x %d\n", ev.width, ev.height);
-        }
-
-        XWindowAttributes xwa;
-        XGetWindowAttributes(display, window, &xwa);
-        printf("position: %d, %d     size: %d x %d\n", xwa.x, xwa.y, xwa.width, xwa.height);
-    }
-}
-
-
-void
-setSizeHint(Display* display, Window window, int minWidth, int minHeight, int maxWidth, int maxHeight){
-  XSizeHints hints = {};
-  if(minWidth > 0 && minHeight > 0) hints.flags |= PMinSize;
-  if(maxWidth > 0 && maxHeight > 0) hints.flags |= PMaxSize;
-
-  hints.min_width = minWidth;
-  hints.min_height = minHeight;
-  hints.max_width = maxWidth;
-  hints.max_height = maxHeight;
-
-  XSetWMNormalHints(display, window, &hints);
-}
-
-
-Status 
-toggleMaximize(Display* display, Window window) 
-{  
-    XClientMessageEvent ev = {};
-    Atom wmState = XInternAtom(display, "_NET_WM_STATE", False);
-    Atom maxH  =  XInternAtom(display, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
-    Atom maxV  =  XInternAtom(display, "_NET_WM_STATE_MAXIMIZED_VERT", False);
-
-    if(wmState == None) return 0;
-
-    ev.type = ClientMessage;
-    ev.format = 32;
-    ev.window = window;
-    ev.message_type = wmState;
-    ev.data.l[0] = 2; // _NET_WM_STATE_TOGGLE 2 according to spec; Not defined in my headers
-    ev.data.l[1] = maxH;
-    ev.data.l[2] = maxV;
-    ev.data.l[3] = 1;
-
-    return XSendEvent(display, DefaultRootWindow(display), False,
-                      SubstructureNotifyMask,
-                      (XEvent *)&ev);
-}
-*/
 
 
 #endif
