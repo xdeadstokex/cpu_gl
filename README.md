@@ -5,6 +5,9 @@
 # Goal
 - Currently, this only support X11 on linux, future goal will include win32 api in window as a priority, may consider wayland or macos support but will not guarantee.
 
+# Demo
+https://github.com/user-attachments/assets/9f6914b8-e8c6-4d26-9d19-153980c6f6f1
+
 # How to compile:
 ~~~txt
 X11 (linux):
